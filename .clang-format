@@ -1,0 +1,31 @@
+BasedOnStyle: WebKit
+Language: Cpp
+Standard: c++20
+
+AlignEscapedNewlines: LeftWithLastLine
+AlignTrailingComments:
+    Kind: Always
+    OverEmptyLines: 0
+BreakBeforeBraces: Custom
+BraceWrapping:
+    AfterFunction: true
+BreakConstructorInitializers: BeforeComma
+FixNamespaceComments: true
+IndentPPDirectives: AfterHash
+PPIndentWidth: 2
+IndentRequiresClause: false
+InsertNewlineAtEOF: true
+LineEnding: LF
+NamespaceIndentation: None
+# NumericLiteralCase:
+#   ExponentLetter: Upper
+#   HexDigit: Upper
+#   Prefix: Lower
+#   Suffix: Upper
+QualifierAlignment: Right
+RemoveSemicolon: true
+RequiresClausePosition: OwnLine
+RequiresExpressionIndentation: OuterScope
+SortIncludes: true
+SpaceAfterTemplateKeyword: false
+# WrapNamespaceBodyWithEmptyLines: Always
