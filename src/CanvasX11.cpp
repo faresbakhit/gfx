@@ -18,10 +18,11 @@ import std;
 using namespace std::chrono_literals;
 
 export namespace gfx {
-class CanvasX11 : public ICanvas<CanvasX11> {
+template<template<typename> class Renderer>
+class CanvasX11 : public ICanvas<CanvasX11<Renderer>> {
 public:
-    CanvasX11(ivec2 size, std::unique_ptr<IRenderer<CanvasX11>> renderer)
-        : ICanvas<CanvasX11>(size, std::move(renderer))
+    CanvasX11(ivec2 size)
+        : ICanvas<CanvasX11>(size)
     {
         int screenp;
         conn_ = xcb_connect(nullptr, &screenp);
@@ -118,9 +119,10 @@ public:
         xcb_image_put_pixel(buffers_[backBufferIndex_].image, pos.x, pos.y, pixel);
     }
 
-    void paint() final
+    void paint() override
     {
-        auto const canvasSize = size();
+        Renderer<CanvasX11> renderer(*this);
+        auto const canvasSize = this->size();
         auto const pixelsSize = usize(canvasSize.w) * 4 * canvasSize.h;
 
         while (canPaint_) {
@@ -137,7 +139,12 @@ public:
                 } else if (type == XCB_MOTION_NOTIFY) {
                     auto* ev = (xcb_motion_notify_event_t*)event;
                     if (ev->event_x < canvasSize.x && ev->event_y < canvasSize.h) {
-                        renderer_->onMotion(vec2(ev->event_x, ev->event_y));
+                        renderer.onMouseMotion(vec2(ev->event_x, ev->event_y));
+                    }
+                } else if (type == XCB_BUTTON_PRESS) {
+                    auto* ev = (xcb_button_press_event_t*)event;
+                    if (ev->event_x < canvasSize.x && ev->event_y < canvasSize.h) {
+                        renderer.onMouseButtonDown(vec2(ev->event_x, ev->event_y));
                     }
                 }
                 free(event);
@@ -146,7 +153,7 @@ public:
             if (!pendingDraw_) {
                 auto& buffer = buffers_[backBufferIndex_];
                 memset(buffer.shminfo.shmaddr, 0, pixelsSize);
-                renderer_->render(*this, std::chrono::steady_clock::now());
+                renderer.render(std::chrono::steady_clock::now());
                 xcb_image_shm_put(conn_, window_, gc_,
                     buffer.image, buffer.shminfo,
                     /*src_x=*/0, /*src_y=*/0,
@@ -196,14 +203,15 @@ private:
 };
 
 namespace x11 {
-using Canvas = CanvasX11;
+template<template<typename> class Renderer>
+using Canvas = CanvasX11<Renderer>;
 
 template<template<typename> class Renderer>
-requires(std::derived_from<Renderer<Canvas>, IRenderer<Canvas>>)
+requires(std::derived_from<Renderer<Canvas<Renderer>>, IRenderer<Canvas<Renderer>>>)
 void run(ivec2 size)
 {
-    Canvas(size, std::make_unique<Renderer<Canvas>>())
-        .paint();
+    Canvas<Renderer> canvas(size);
+    canvas.paint();
 }
 } // namespace x11
 } // namespace gfx

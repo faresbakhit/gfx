@@ -11,7 +11,8 @@ class IRenderer {
     static_assert(std::is_base_of<IDrawable, Drawable>::value, "Drawable must inherit from IDrawable");
 
 public:
-    IRenderer()
+    IRenderer(Drawable& drawable)
+        : drawable_(drawable)
     {
     }
 
@@ -19,7 +20,15 @@ public:
     {
     }
 
-    virtual void render(Drawable& drawable, [[maybe_unused]] time_point time) = 0;
-    virtual void onMotion([[maybe_unused]] vec2 pos) { }
+    virtual void render([[maybe_unused]] time_point time) = 0;
+    virtual void onMouseMotion([[maybe_unused]] vec2 pos) { }
+    virtual void onMouseButtonDown([[maybe_unused]] vec2 pos) { }
+    void setDrawable(Drawable& drawable) { drawable_ = drawable; }
+
+protected:
+    Drawable& getDrawable() { return drawable_; }
+
+private:
+    Drawable& drawable_;
 };
 } // namespace gfx

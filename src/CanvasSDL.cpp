@@ -12,10 +12,11 @@ import std;
 using namespace std::chrono_literals;
 
 export namespace gfx {
-class CanvasSDL : public ICanvas<CanvasSDL> {
+template<template<typename> class Renderer>
+class CanvasSDL : public ICanvas<CanvasSDL<Renderer>> {
 public:
-    CanvasSDL(ivec2 size, std::unique_ptr<IRenderer<CanvasSDL>> renderer)
-        : ICanvas<CanvasSDL>(size, std::move(renderer))
+    CanvasSDL(ivec2 size)
+        : ICanvas<CanvasSDL>(size)
     {
         if (!SDL_Init(SDL_INIT_VIDEO)) {
             SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Couldn't initialize SDL: %s", SDL_GetError());
@@ -52,15 +53,16 @@ public:
 
     void put(ivec2 pos, vec4 color) override
     {
-        pixels_[pos.y * size_.w + pos.x] = color * 255.0f;
+        pixels_[pos.y * this->size_.w + pos.x] = color * 255.0f;
     }
 
     void paint() override
     {
+        Renderer<CanvasSDL> renderer;
         int pitch;
         SDL_SetRenderDrawColor(sdlRenderer_, 0x11, 0x11, 0x11, 0xFF);
         SDL_LockTexture(texture_, nullptr, (void**)&pixels_, &pitch);
-        auto const canvasSize = size();
+        auto const canvasSize = this->size();
         auto const pixelsSize = usize(pitch) * usize(canvasSize.h);
         while (canPaint_) {
             SDL_Event event;
@@ -68,7 +70,12 @@ public:
                 switch (event.type) {
                 case SDL_EVENT_MOUSE_MOTION:
                     if (event.motion.x < canvasSize.w && event.motion.y < canvasSize.h) {
-                        renderer_->onMotion({ event.motion.x, event.motion.y });
+                        renderer->onMouseMotion({ event.motion.x, event.motion.y });
+                    }
+                    break;
+                case SDL_EVENT_MOUSE_BUTTON_DOWN:
+                    if (event.button.x < canvasSize.w && event.button.y < canvasSize.h) {
+                        renderer->onMouseButtonDown({ event.button.x, event.button.y });
                     }
                     break;
                 case SDL_EVENT_QUIT:
@@ -80,7 +87,7 @@ public:
             }
             SDL_RenderClear(sdlRenderer_);
             memset(pixels_, 0, pixelsSize);
-            renderer_->render(*this, std::chrono::steady_clock::now());
+            renderer->render(std::chrono::steady_clock::now());
             SDL_UnlockTexture(texture_);
             SDL_RenderTexture(sdlRenderer_, texture_, nullptr, nullptr);
             SDL_RenderPresent(sdlRenderer_);
@@ -103,14 +110,15 @@ private:
 };
 
 namespace sdl {
-using Canvas = CanvasSDL;
+template<template<typename> class Renderer>
+using Canvas = CanvasSDL<Renderer>;
 
 template<template<typename> class Renderer>
-requires(std::derived_from<Renderer<Canvas>, IRenderer<Canvas>>)
+requires(std::derived_from<Renderer<Canvas<Renderer>>, IRenderer<Canvas<Renderer>>>)
 void run(ivec2 size)
 {
-    Canvas(size, std::make_unique<Renderer<Canvas>>())
-        .paint();
+    Canvas<Renderer> canvas(size);
+    canvas.paint();
 }
 } // namespace sdl
 } // namespace gfx

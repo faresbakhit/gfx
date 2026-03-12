@@ -17,13 +17,9 @@ public:
     virtual void setTitle(std::string const& title) = 0;
 
 protected:
-    ICanvas(ivec2 size, std::unique_ptr<IRenderer<Derived>> renderer)
+    ICanvas(ivec2 size)
         : IDrawable(size)
-        , renderer_(std::move(renderer))
     {
     }
-
-    std::unique_ptr<IRenderer<Derived>> renderer_;
 };
-
 } // namespace gfx

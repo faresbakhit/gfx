@@ -34,6 +34,7 @@ target_sources(gfx
 )
 target_link_libraries(gfx
   X11::xcb
+  X11::xcb_shm
   X11::xcb_util
   X11::xcb_image
   SDL3::SDL3
